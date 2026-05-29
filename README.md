@@ -3,6 +3,7 @@
 React + Redux based frontend for the QueryDesk multi-team customer support platform.
 
 Provides:
+
 - Role-based dashboards
 - Ticket management
 - Real-time notifications
@@ -15,12 +16,14 @@ Provides:
 # Features
 
 ## Authentication
+
 - JWT Login
 - Protected Routes
 - Role-Based UI Rendering
 - Persistent Authentication
 
 ## Ticket Management
+
 - Create Tickets
 - View Ticket Details
 - Search & Filter Tickets
@@ -29,21 +32,25 @@ Provides:
 - Ticket Status Management
 
 ## Comments & Internal Notes
+
 - Public comments for customers
 - Internal notes for support teams
 - Role-based visibility
 
 ## Notifications
+
 - Real-time notifications using SSE
 - Unread notification count
 - Live ticket updates
 
 ## Team Management
+
 - Team listing
 - Team assignment
 - Member management
 
 ## Dashboard
+
 - Ticket statistics
 - Role-based dashboard data
 - Pagination & filtering
@@ -102,6 +109,7 @@ SSE Real-Time Connection
 Implemented using Server-Sent Events (SSE).
 
 Supports:
+
 - Live notification updates
 - Ticket refresh events
 - Unread notification count
@@ -112,10 +120,12 @@ Supports:
 # State Management
 
 Uses:
+
 - Redux Toolkit
 - RTK Query
 
 For:
+
 - API caching
 - state management
 - automatic cache invalidation
@@ -125,12 +135,12 @@ For:
 
 # Role-Based UI
 
-| Role | Access |
-|------|--------|
-| CUSTOMER | Own tickets |
-| AGENT | Assigned tickets |
-| MANAGER | Team management |
-| ADMIN | Full system access |
+| Role     | Access             |
+| -------- | ------------------ |
+| CUSTOMER | Own tickets        |
+| AGENT    | Assigned tickets   |
+| MANAGER  | Team management    |
+| ADMIN    | Full system access |
 
 ---
 
@@ -167,6 +177,50 @@ http://localhost:5173
 ```
 
 ---
+
+# Docker Deployment
+
+## Build Frontend Docker Image
+
+```bash
+sudo docker build -t querydesk-frontend .
+```
+
+---
+
+## Run Frontend Container
+
+```bash
+sudo docker run -p 80:80 querydesk-frontend
+```
+
+---
+
+# Environment Configuration
+
+Create a `.env` file:
+
+```env
+VITE_API_BASE_URL=http://3.110.110.100:8080
+```
+
+---
+
+# Production Frontend URL
+
+```text
+http://3.110.110.100
+```
+
+---
+
+# Docker Notes
+
+- Frontend served using Nginx
+- Runs on port `80`
+- Connects to Spring Boot backend
+- Uses SSE for live notifications
+- RTK Query used for API caching and invalidation
 
 # Important Features Implemented
 
