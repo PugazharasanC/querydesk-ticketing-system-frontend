@@ -4,6 +4,7 @@ import { useFormik } from "formik";
 import * as Yup from "yup";
 import toast from "react-hot-toast";
 import { useForgotPasswordMutation } from "../api/authApi";
+import { getErrorMessage } from "../utils/apiErrorHandler";
 
 const validationSchema = Yup.object({
   email: Yup.string().email("Invalid email").required("Email is required"),
@@ -20,8 +21,10 @@ export default function ForgotPasswordPage() {
       try {
         await forgotPassword(values).unwrap();
         setSubmitted(true);
-      } catch {
-        toast.error("Something went wrong. Please try again.");
+      } catch (err) {
+        toast.error(
+          getErrorMessage(err, "Something went wrong. Please try again."),
+        );
       }
     },
   });

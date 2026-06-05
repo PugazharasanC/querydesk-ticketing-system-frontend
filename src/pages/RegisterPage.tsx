@@ -3,8 +3,7 @@ import { useFormik } from "formik";
 import * as Yup from "yup";
 import toast from "react-hot-toast";
 import { useRegisterMutation } from "../api/authApi";
-import { setCredentials } from "../store/authSlice";
-import { useAppDispatch } from "../store/hooks";
+import { getErrorMessage } from "../utils/apiErrorHandler";
 
 const validationSchema = Yup.object({
   name: Yup.string().min(2, "Name too short").required("Name is required"),
@@ -50,7 +49,6 @@ const fields = [
 
 export default function RegisterPage() {
   const navigate = useNavigate();
-  const dispatch = useAppDispatch();
   const [register, { isLoading }] = useRegisterMutation();
 
   const formik = useFormik({
@@ -58,27 +56,18 @@ export default function RegisterPage() {
     validationSchema,
     onSubmit: async (values) => {
       try {
-        const result = await register({
+        await register({
           name: values.name,
           email: values.email,
           password: values.password,
           role: "CUSTOMER",
         }).unwrap();
-        dispatch(
-          setCredentials({
-            token: result.token,
-            user: {
-              id: result.id,
-              name: result.name,
-              email: result.email,
-              role: result.role,
-            },
-          }),
-        );
-        toast.success(`Welcome, ${result.name}! Account created.`);
-        navigate("/dashboard");
+
+        toast.success("Account created! Please verify your email.");
+        // Redirect to OTP page, passing email via router state
+        navigate("/verify-otp", { state: { email: values.email } });
       } catch (err: any) {
-        toast.error(err?.data?.message || "Registration failed. Try again.");
+        toast.error(getErrorMessage(err, "Registration failed. Try again."));
       }
     },
   });
@@ -95,8 +84,6 @@ export default function RegisterPage() {
             backgroundSize: "48px 48px",
           }}
         />
-
-        {/* Brand */}
         <div className="flex items-center gap-3 z-10">
           <div className="w-10 h-10 bg-[#c8f04a] rounded-xl flex items-center justify-center">
             <span
@@ -113,8 +100,6 @@ export default function RegisterPage() {
             QueryDesk
           </span>
         </div>
-
-        {/* Hero */}
         <div className="z-10">
           <h1
             className="text-6xl font-black text-white leading-[1.05] tracking-[-3px] mb-5"
@@ -129,8 +114,6 @@ export default function RegisterPage() {
             better, and never miss a ticket.
           </p>
         </div>
-
-        {/* Features */}
         <div className="flex flex-col gap-4 z-10">
           {[
             ["⚡", "Real-time ticket updates"],
@@ -151,7 +134,6 @@ export default function RegisterPage() {
       {/* Right panel */}
       <div className="flex flex-1 items-center justify-center px-8 py-12 bg-[#0a0a0f]">
         <div className="w-full max-w-sm animate-[fadeUp_0.6s_ease_forwards]">
-          {/* Mobile brand */}
           <div className="flex items-center gap-3 mb-10 lg:hidden">
             <div className="w-9 h-9 bg-[#c8f04a] rounded-xl flex items-center justify-center">
               <span

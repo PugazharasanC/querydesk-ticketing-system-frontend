@@ -2,8 +2,10 @@ import { useNavigate } from "react-router-dom";
 import { formatDistanceToNow } from "date-fns";
 import toast from "react-hot-toast";
 import { StatusBadge, PriorityBadge } from "./TicketBadges";
+import SlaBadge from "./SlaBadge";
 import { useTakeTicketMutation } from "../api/ticketApi";
 import type { Ticket } from "../api/ticketApi";
+import { getErrorMessage } from "../utils/apiErrorHandler";
 
 interface Props {
   tickets: Ticket[];
@@ -37,7 +39,7 @@ export default function TicketTable({
       await takeTicket(ticketId).unwrap();
       toast.success("Ticket assigned to you!");
     } catch (err: any) {
-      toast.error(err?.data?.message || "Failed to take ticket");
+      toast.error(getErrorMessage(err, "Failed to take ticket"));
     }
   };
 
@@ -76,11 +78,11 @@ export default function TicketTable({
               <th className="px-6 py-3 text-left text-xs font-medium text-[#5a5a7a] uppercase tracking-wide">
                 Priority
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-[#5a5a7a] uppercase tracking-wide">
-                Customer
-              </th>
               {isAgentOrAbove && (
                 <>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-[#5a5a7a] uppercase tracking-wide">
+                    SLA
+                  </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-[#5a5a7a] uppercase tracking-wide">
                     Team
                   </th>
@@ -90,7 +92,7 @@ export default function TicketTable({
                 </>
               )}
               <th className="px-6 py-3 text-left text-xs font-medium text-[#5a5a7a] uppercase tracking-wide">
-                Created
+                {isAgentOrAbove ? "Customer" : "Created"}
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-[#5a5a7a] uppercase tracking-wide"></th>
             </tr>
@@ -104,20 +106,40 @@ export default function TicketTable({
                 isUnassigned &&
                 ticket.status !== "CLOSED" &&
                 ticket.status !== "RESOLVED";
+              const isSlaBreached =
+                ticket.slaBreached &&
+                ticket.status !== "CLOSED" &&
+                ticket.status !== "RESOLVED";
 
               return (
                 <tr
                   key={ticket.id}
                   onClick={() => navigate(`/tickets/${ticket.id}`)}
-                  className="border-b border-white/5 hover:bg-white/2 cursor-pointer transition-colors group"
+                  className={`border-b border-white/5 cursor-pointer transition-colors group ${
+                    isSlaBreached
+                      ? "bg-red-500/3 hover:bg-red-500/5"
+                      : "hover:bg-white/2"
+                  }`}
                 >
                   <td className="px-6 py-4">
-                    <p className="text-white text-sm font-medium group-hover:text-[#c8f04a] transition-colors truncate max-w-45">
-                      {ticket.title}
-                    </p>
-                    <p className="text-[#5a5a7a] text-xs mt-0.5">
-                      #{ticket.id.slice(-6).toUpperCase()}
-                    </p>
+                    <div className="flex items-center gap-2">
+                      {isSlaBreached && (
+                        <span
+                          className="text-red-400 text-xs shrink-0"
+                          title="SLA Breached"
+                        >
+                          ⚠️
+                        </span>
+                      )}
+                      <div>
+                        <p className="text-white text-sm font-medium group-hover:text-[#c8f04a] transition-colors truncate max-w-[160px]">
+                          {ticket.title}
+                        </p>
+                        <p className="text-[#5a5a7a] text-xs mt-0.5">
+                          #{ticket.id.slice(-6).toUpperCase()}
+                        </p>
+                      </div>
+                    </div>
                   </td>
                   <td className="px-6 py-4">
                     <StatusBadge status={ticket.status} />
@@ -125,11 +147,11 @@ export default function TicketTable({
                   <td className="px-6 py-4">
                     <PriorityBadge priority={ticket.priority} />
                   </td>
-                  <td className="px-6 py-4 text-[#8888aa] text-sm">
-                    {ticket.createdByName}
-                  </td>
                   {isAgentOrAbove && (
                     <>
+                      <td className="px-6 py-4">
+                        <SlaBadge ticket={ticket} />
+                      </td>
                       <td className="px-6 py-4">
                         {ticket.teamName ? (
                           <span className="text-[#8888aa] text-sm">
@@ -156,10 +178,12 @@ export default function TicketTable({
                       </td>
                     </>
                   )}
-                  <td className="px-6 py-4 text-[#5a5a7a] text-xs">
-                    {formatDistanceToNow(new Date(ticket.createdAt), {
-                      addSuffix: true,
-                    })}
+                  <td className="px-6 py-4 text-[#8888aa] text-sm">
+                    {isAgentOrAbove
+                      ? ticket.createdByName
+                      : formatDistanceToNow(new Date(ticket.createdAt), {
+                          addSuffix: true,
+                        })}
                   </td>
                   <td className="px-6 py-4">
                     <div
@@ -219,11 +243,7 @@ export default function TicketTable({
                     · {ticket.teamName}
                   </span>
                 )}
-                <span className="text-[#5a5a7a] text-xs">
-                  {formatDistanceToNow(new Date(ticket.createdAt), {
-                    addSuffix: true,
-                  })}
-                </span>
+                {isAgentOrAbove && <SlaBadge ticket={ticket} />}
                 {canTake && (
                   <button
                     onClick={(e) => {

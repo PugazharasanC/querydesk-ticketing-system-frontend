@@ -38,9 +38,12 @@ const authSlice = createSlice({
       localStorage.setItem("user", JSON.stringify(action.payload.user));
     },
     logout: (state) => {
+      // Clear state FIRST — useSSE hook watches these values
+      // Setting token to null triggers cleanup in useSSE before any reconnect can happen
       state.token = null;
       state.user = null;
       state.isAuthenticated = false;
+      // Then clear storage
       localStorage.removeItem("token");
       localStorage.removeItem("user");
     },

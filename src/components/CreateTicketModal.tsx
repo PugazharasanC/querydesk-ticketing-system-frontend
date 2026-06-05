@@ -4,6 +4,7 @@ import toast from "react-hot-toast";
 import { useCreateTicketMutation } from "../api/ticketApi";
 import type { TicketPriority } from "../api/ticketApi";
 import { useGetTeamsQuery } from "../api/userTeamApi";
+import { getErrorMessage } from "../utils/apiErrorHandler";
 
 interface Props {
   onClose: () => void;
@@ -37,8 +38,8 @@ export default function CreateTicketModal({ onClose }: Props) {
         }).unwrap();
         toast.success("Ticket created successfully!");
         onClose();
-      } catch {
-        toast.error("Failed to create ticket. Try again.");
+      } catch (err) {
+        toast.error(getErrorMessage(err, "Failed to create ticket"));
       }
     },
   });

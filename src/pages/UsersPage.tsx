@@ -11,6 +11,7 @@ import type { User, Role } from "../api/userTeamApi";
 import { useRBAC } from "../hooks/useRBAC";
 import AppNavbar from "../components/AppNavbar";
 import CreateUserModal from "../components/CreateUserModal";
+import { getErrorMessage } from "../utils/apiErrorHandler";
 
 const ROLES: Role[] = ["CUSTOMER", "AGENT", "MANAGER", "ADMIN"];
 
@@ -38,8 +39,8 @@ export default function UsersPage() {
       await updateUser({ id: userId, body: { role } }).unwrap();
       toast.success("Role updated — email sent");
       setEditingUser(null);
-    } catch {
-      toast.error("Failed to update role");
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Failed to update role"));
     }
   };
 
@@ -51,8 +52,8 @@ export default function UsersPage() {
     try {
       await toggleStatus(userId).unwrap();
       toast.success(`${name} ${enabled ? "disabled" : "enabled"}`);
-    } catch {
-      toast.error("Failed to toggle status");
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Failed to toggle status"));
     }
   };
 
@@ -61,8 +62,8 @@ export default function UsersPage() {
     try {
       await deleteUser(userId).unwrap();
       toast.success(`${name} deleted`);
-    } catch {
-      toast.error("Failed to delete user");
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Failed to delete user"));
     }
   };
 

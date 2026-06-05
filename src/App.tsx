@@ -2,6 +2,7 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
+import OtpVerificationPage from "./pages/OtpVerificationPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
 import DashboardPage from "./pages/DashboardPage";
@@ -33,7 +34,7 @@ export default function App() {
         }}
       />
       <Routes>
-        {/* Public */}
+        {/* Public routes */}
         <Route
           path="/login"
           element={
@@ -50,6 +51,7 @@ export default function App() {
             </PublicRoute>
           }
         />
+        <Route path="/verify-otp" element={<OtpVerificationPage />} />
         <Route
           path="/forgot-password"
           element={

@@ -8,6 +8,7 @@ import {
   useResetPasswordMutation,
   useValidateResetTokenQuery,
 } from "../api/authApi";
+import { getErrorMessage } from "../utils/apiErrorHandler";
 
 const validationSchema = Yup.object({
   password: Yup.string()
@@ -62,7 +63,7 @@ export default function ResetPasswordPage() {
 
         navigate("/login");
       } catch (err: any) {
-        toast.error(err?.data?.message || "Reset failed");
+        toast.error(getErrorMessage(err, "Failed to reset the password"));
       }
     },
   });

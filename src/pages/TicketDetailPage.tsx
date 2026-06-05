@@ -8,6 +8,8 @@ import TicketComments from "../components/TicketComments";
 import TicketAuditTrail from "../components/TicketAuditTrail";
 import TicketSidebar from "../components/TicketSidebar";
 import EscalateModal from "../components/EscalateModal";
+import SlaBadge from "../components/SlaBadge";
+import EscalationTimeline from "../components/EscalationTimeline";
 
 export default function TicketDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -35,6 +37,7 @@ export default function TicketDetailPage() {
   const isOwner = ticket?.createdBy === user?.id;
   const isClosed = ticket?.status === "CLOSED" || ticket?.status === "RESOLVED";
   const isAssignedToMe = ticket?.assignedTo === user?.id;
+  const isEscalated = ticket?.status === "ESCALATED";
 
   if (isLoading)
     return (
@@ -71,6 +74,11 @@ export default function TicketDetailPage() {
             🔒 Locked
           </span>
         )}
+        {ticket.slaBreached && !isClosed && (
+          <span className="text-xs bg-red-500/10 text-red-400 border border-red-500/20 px-2.5 py-1 rounded-full animate-pulse">
+            ⚠️ SLA Breached
+          </span>
+        )}
         <span className="ml-auto text-xs bg-[#c8f04a]/10 text-[#c8f04a] px-2.5 py-1 rounded-full font-medium">
           {user?.role}
         </span>
@@ -99,6 +107,11 @@ export default function TicketDetailPage() {
                   Assigned to you
                 </span>
               )}
+              {isEscalated && ticket.escalationLevel > 0 && (
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-500/10 text-red-400 border border-red-500/20">
+                  🔺 Level {ticket.escalationLevel} Escalation
+                </span>
+              )}
             </div>
 
             <h1
@@ -107,9 +120,12 @@ export default function TicketDetailPage() {
             >
               {ticket.title}
             </h1>
-            <p className="text-[#8888aa] text-sm leading-relaxed whitespace-pre-wrap">
+            <p className="text-[#8888aa] text-sm leading-relaxed whitespace-pre-wrap mb-4">
               {ticket.description}
             </p>
+
+            {/* SLA badge inline */}
+            {!isClosed && <SlaBadge ticket={ticket} showDeadline />}
 
             {isClosed && (
               <div className="mt-4 bg-white/3 border border-white/10 rounded-xl px-4 py-3">
@@ -123,6 +139,11 @@ export default function TicketDetailPage() {
               </div>
             )}
           </div>
+
+          {/* Escalation timeline — show if escalated */}
+          {ticket.escalationHistory && ticket.escalationHistory.length > 0 && (
+            <EscalationTimeline ticket={ticket} />
+          )}
 
           {/* Tabs */}
           <div className="bg-[#12121f] border border-white/5 rounded-2xl overflow-hidden">

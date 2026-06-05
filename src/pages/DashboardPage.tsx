@@ -14,6 +14,7 @@ import TicketFilters from "../components/TicketFilters";
 import CreateTicketModal from "../components/CreateTicketModal";
 import RoleGuard from "../components/RoleGuard";
 import type { FilterState } from "../components/TicketFilters";
+import { getErrorMessage } from "../utils/apiErrorHandler";
 
 const EMPTY_FILTERS: FilterState = {
   search: "",
@@ -67,8 +68,8 @@ export default function DashboardPage() {
     try {
       await deleteTicket(id).unwrap();
       toast.success("Ticket deleted");
-    } catch {
-      toast.error("Failed to delete ticket");
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Failed to delete ticket"));
     }
   };
 

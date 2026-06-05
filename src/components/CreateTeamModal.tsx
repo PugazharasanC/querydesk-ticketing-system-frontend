@@ -3,6 +3,7 @@ import * as Yup from "yup";
 import toast from "react-hot-toast";
 import { useCreateTeamMutation } from "../api/userTeamApi";
 import type { User } from "../api/userTeamApi";
+import { getErrorMessage } from "../utils/apiErrorHandler";
 
 interface Props {
   managers: User[];
@@ -28,7 +29,7 @@ export default function CreateTeamModal({ managers, onClose }: Props) {
         resetForm();
         onClose();
       } catch (err: any) {
-        toast.error(err?.data?.message || "Failed to create team");
+        toast.error(getErrorMessage(err, "Failed to create team"));
       }
     },
   });

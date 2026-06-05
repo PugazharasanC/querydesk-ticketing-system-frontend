@@ -2,6 +2,7 @@ import { useFormik } from "formik";
 import * as Yup from "yup";
 import toast from "react-hot-toast";
 import { useEscalateTicketMutation } from "../api/ticketApi";
+import { getErrorMessage } from "../utils/apiErrorHandler";
 
 interface Props {
   ticketId: string;
@@ -27,7 +28,7 @@ export default function EscalateModal({ ticketId, onClose }: Props) {
         toast.success("Ticket escalated — customer notified");
         onClose();
       } catch (err: any) {
-        toast.error(err?.data?.message || "Failed to escalate");
+        toast.error(getErrorMessage(err, "Failed to escalate"));
       }
     },
   });

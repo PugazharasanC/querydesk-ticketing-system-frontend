@@ -6,31 +6,16 @@ import toast from "react-hot-toast";
 import { useLoginMutation } from "../api/authApi";
 import { setCredentials } from "../store/authSlice";
 import { useAppDispatch } from "../store/hooks";
-import type { AuthResponse } from "../api/authApi";
+import {
+  getErrorMessage,
+  isEmailNotVerified,
+  parseEmailNotVerifiedMessage,
+} from "../utils/apiErrorHandler";
 
 const validationSchema = Yup.object({
   email: Yup.string().email("Invalid email").required("Email is required"),
   password: Yup.string().required("Password is required"),
 });
-
-// Role-based redirect after login
-function getRedirectPath(role: AuthResponse["role"]): string {
-  switch (role) {
-    case "ADMIN":
-      return "/dashboard";
-    case "MANAGER":
-      return "/dashboard";
-    case "AGENT":
-      return "/dashboard";
-    case "CUSTOMER":
-      return "/dashboard";
-    default:
-      return "/dashboard";
-  }
-  // When admin/manager pages are built, update these:
-  // case 'ADMIN': return '/admin/users';
-  // case 'MANAGER': return '/manager/teams';
-}
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -46,7 +31,7 @@ export default function LoginPage() {
         const result = await login(values).unwrap();
         dispatch(
           setCredentials({
-            token: result.token,
+            token: result.token!,
             user: {
               id: result.id,
               name: result.name,
@@ -56,9 +41,18 @@ export default function LoginPage() {
           }),
         );
         toast.success(`Welcome back, ${result.name}!`);
-        navigate(getRedirectPath(result.role), { replace: true });
-      } catch (err: any) {
-        toast.error(err?.data?.message || "Invalid email or password");
+        navigate("/dashboard", { replace: true });
+      } catch (err) {
+        // EMAIL_NOT_VERIFIED — redirect to OTP page
+        if (isEmailNotVerified(err)) {
+          const msg = parseEmailNotVerifiedMessage(err);
+          toast(msg || "Please verify your email. A new OTP has been sent.", {
+            icon: "📧",
+          });
+          navigate("/verify-otp", { state: { email: values.email } });
+          return;
+        }
+        toast.error(getErrorMessage(err, "Invalid email or password"));
       }
     },
   });
@@ -162,6 +156,7 @@ export default function LoginPage() {
             onSubmit={formik.handleSubmit}
             className="flex flex-col gap-5 mb-7"
           >
+            {/* Email */}
             <div className="flex flex-col gap-2">
               <label className="text-[#aaaacc] text-xs font-medium tracking-wide uppercase">
                 Email address
@@ -187,6 +182,7 @@ export default function LoginPage() {
               )}
             </div>
 
+            {/* Password */}
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between">
                 <label className="text-[#aaaacc] text-xs font-medium tracking-wide uppercase">
@@ -258,9 +254,8 @@ export default function LoginPage() {
           </p>
         </div>
       </div>
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800;900&display=swap');
-      `}</style>
+
+      <style>{`@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800;900&display=swap');`}</style>
     </div>
   );
 }

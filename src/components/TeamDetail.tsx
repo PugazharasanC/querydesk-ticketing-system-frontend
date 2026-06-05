@@ -7,6 +7,7 @@ import {
 import type { Team, User } from "../api/userTeamApi";
 import { useRBAC } from "../hooks/useRBAC";
 import TeamMemberList from "./TeamMemberList";
+import { getErrorMessage } from "../utils/apiErrorHandler";
 
 interface Props {
   team: Team;
@@ -34,8 +35,8 @@ export default function TeamDetail({
       await addMember({ teamId: team.id, userId: addMemberUserId }).unwrap();
       toast.success("Member added");
       setAddMemberUserId("");
-    } catch {
-      toast.error("Failed to add member");
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Failed to add member"));
     }
   };
 
@@ -46,8 +47,8 @@ export default function TeamDetail({
       await deleteTeam(team.id).unwrap();
       toast.success("Team deleted");
       onTeamDeleted();
-    } catch {
-      toast.error("Failed to delete team");
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Failed to delete team"));
     }
   };
 

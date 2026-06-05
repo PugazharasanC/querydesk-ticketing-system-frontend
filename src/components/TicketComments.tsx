@@ -6,6 +6,7 @@ import { formatDistanceToNow } from "date-fns";
 import { useAddCommentMutation } from "../api/ticketApi";
 import type { Comment } from "../api/ticketApi";
 import RoleGuard from "./RoleGuard";
+import { getErrorMessage } from "../utils/apiErrorHandler";
 
 interface Props {
   ticketId: string;
@@ -35,7 +36,7 @@ export default function TicketComments({
         resetForm();
         setIsInternal(false);
       } catch (err: any) {
-        toast.error(err?.data?.message || "Failed to post comment");
+        toast.error(getErrorMessage(err, "Failed to post comment"));
       }
     },
   });

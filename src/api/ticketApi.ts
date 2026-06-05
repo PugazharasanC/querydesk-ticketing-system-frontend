@@ -8,6 +8,7 @@ export type TicketStatus =
   | "RESOLVED"
   | "CLOSED";
 export type TicketPriority = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+export type SlaStatus = "ON_TRACK" | "AT_RISK" | "BREACHED";
 
 export interface AuditEntry {
   action: string;
@@ -17,19 +18,51 @@ export interface AuditEntry {
   timestamp: string;
 }
 
+export interface EscalationEntry {
+  level: number;
+  escalatedBy: string;
+  escalatedByName: string;
+  reason: string;
+  autoEscalated: boolean;
+  escalatedAt: string;
+}
+
 export interface Ticket {
   id: string;
   title: string;
   description: string;
   status: TicketStatus;
   priority: TicketPriority;
+
+  // Ownership
   createdBy: string;
   createdByName: string;
+
+  // Assignment
   assignedTo?: string;
   assignedToName?: string;
+
+  // Team
   teamId?: string;
   teamName?: string;
+
+  // SLA
+  slaDeadline?: string;
+  slaBreached: boolean;
+  slaBreachedAt?: string;
+  slaStatus?: SlaStatus;
+  slaRemainingMinutes?: number;
+
+  // Escalation
+  escalationLevel: number;
+  escalatedAt?: string;
+  escalationReason?: string;
+  escalationHistory: EscalationEntry[];
+
+  // Audit
   auditTrail: AuditEntry[];
+
+  // Timestamps
   createdAt: string;
   updatedAt: string;
   resolvedAt?: string;

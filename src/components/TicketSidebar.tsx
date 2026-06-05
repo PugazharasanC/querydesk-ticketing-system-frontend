@@ -10,6 +10,7 @@ import type { Ticket, TicketStatus } from "../api/ticketApi";
 import type { User, Team } from "../api/userTeamApi";
 import { useRBAC } from "../hooks/useRBAC";
 import RoleGuard from "./RoleGuard";
+import { getErrorMessage } from "../utils/apiErrorHandler";
 
 interface Props {
   ticket: Ticket;
@@ -39,7 +40,8 @@ export default function TicketSidebar({
   const isOwner = ticket.createdBy === user?.id;
   const isAssignedToMe = ticket.assignedTo === user?.id;
   const isUnassigned = !ticket.assignedTo;
-  const agentCanEdit = user?.role === "AGENT" && isAssignedToMe;
+  const isEscalated = ticket.status === "ESCALATED";
+  const agentCanEdit = user?.role === "AGENT" && isAssignedToMe && !isEscalated;
   const canChangeStatus = isManagerOrAbove || agentCanEdit;
   const canTake = user?.role === "AGENT" && isUnassigned && !isClosed;
 
@@ -47,8 +49,8 @@ export default function TicketSidebar({
     try {
       await updateTicket({ id: ticket.id, body: { status } }).unwrap();
       toast.success("Status updated");
-    } catch (err: any) {
-      toast.error(err?.data?.message || "Failed to update status");
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Failed to update status"));
     }
   };
 
@@ -63,8 +65,8 @@ export default function TicketSidebar({
       toast.success("Ticket assigned — agent notified");
       setAssignAgentId("");
       setAssignNote("");
-    } catch (err: any) {
-      toast.error(err?.data?.message || "Failed to assign");
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Failed to assign ticket"));
     } finally {
       setAssigning(false);
     }
@@ -74,8 +76,8 @@ export default function TicketSidebar({
     try {
       await takeTicket(ticket.id).unwrap();
       toast.success("Ticket assigned to you!");
-    } catch (err: any) {
-      toast.error(err?.data?.message || "Failed to take ticket");
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Failed to take ticket"));
     }
   };
 
@@ -87,10 +89,10 @@ export default function TicketSidebar({
         id: ticket.id,
         body: { teamId: selectedTeamId },
       }).unwrap();
-      toast.success("Team updated");
+      toast.success("Team updated — members notified");
       setSelectedTeamId("");
-    } catch (err: any) {
-      toast.error(err?.data?.message || "Failed to change team");
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Failed to change team"));
     } finally {
       setChangingTeam(false);
     }
@@ -144,7 +146,7 @@ export default function TicketSidebar({
         </div>
       </div>
 
-      {/* Agent self-assign — only if unassigned and agent */}
+      {/* Agent self-assign */}
       {canTake && (
         <div className="bg-[#12121f] border border-[#c8f04a]/20 rounded-2xl p-5">
           <h3
@@ -258,7 +260,7 @@ export default function TicketSidebar({
         </div>
       )}
 
-      {/* Status — assigned agent + manager + admin */}
+      {/* Status update */}
       {canChangeStatus && (
         <div className="bg-[#12121f] border border-white/5 rounded-2xl p-5">
           <h3
@@ -267,6 +269,11 @@ export default function TicketSidebar({
           >
             Update Status
           </h3>
+          {isEscalated && user?.role === "AGENT" && (
+            <p className="text-[#5a5a7a] text-xs mb-3 bg-red-500/5 border border-red-500/10 rounded-lg px-3 py-2">
+              Escalated tickets can only be updated by a Manager or Admin.
+            </p>
+          )}
           <div className="flex flex-col gap-2">
             {(["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"] as const).map(
               (status) => (
@@ -291,9 +298,9 @@ export default function TicketSidebar({
         </div>
       )}
 
-      {/* Escalate — Manager/Admin only */}
+      {/* Escalate — Manager/Admin */}
       <RoleGuard roles={["MANAGER", "ADMIN"]}>
-        {!isClosed && ticket.status !== "ESCALATED" && (
+        {!isClosed && !isEscalated && (
           <div className="bg-[#12121f] border border-white/5 rounded-2xl p-5">
             <h3
               className="text-white text-sm font-bold mb-2"
@@ -316,7 +323,7 @@ export default function TicketSidebar({
 
       {/* Customer self-close */}
       <RoleGuard roles={["CUSTOMER"]}>
-        {isOwner && !isClosed && ticket.status !== "ESCALATED" && (
+        {isOwner && !isClosed && !isEscalated && (
           <div className="bg-[#12121f] border border-white/5 rounded-2xl p-5">
             <h3
               className="text-white text-sm font-bold mb-2"
@@ -337,7 +344,7 @@ export default function TicketSidebar({
         )}
       </RoleGuard>
 
-      {/* Agent unassigned — viewing another agent's ticket */}
+      {/* Agent info — not assigned to this ticket */}
       {user?.role === "AGENT" && !isAssignedToMe && !isUnassigned && (
         <div className="bg-[#12121f] border border-white/5 rounded-2xl p-5 text-center">
           <p className="text-[#5a5a7a] text-sm">

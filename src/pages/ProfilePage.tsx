@@ -11,6 +11,7 @@ import { useAppDispatch } from "../store/hooks";
 import { setCredentials } from "../store/authSlice";
 import { useAppSelector } from "../store/hooks";
 import AppNavbar from "../components/AppNavbar";
+import { getErrorMessage } from "../utils/apiErrorHandler";
 
 const roleColors: Record<string, string> = {
   CUSTOMER: "bg-blue-500/10 text-blue-400 border border-blue-500/20",
@@ -53,8 +54,8 @@ export default function ProfilePage() {
           );
         }
         toast.success("Profile updated");
-      } catch {
-        toast.error("Failed to update profile");
+      } catch (err) {
+        toast.error(getErrorMessage(err, "Failed to update profile"));
       }
     },
   });
@@ -81,7 +82,7 @@ export default function ProfilePage() {
         toast.success("Password changed successfully");
         resetForm();
       } catch (err: any) {
-        toast.error(err?.data?.message || "Failed to change password");
+        toast.error(getErrorMessage(err, "Failed to change password"));
       }
     },
   });

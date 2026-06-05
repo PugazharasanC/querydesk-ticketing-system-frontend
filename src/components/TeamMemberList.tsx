@@ -1,6 +1,7 @@
 import toast from "react-hot-toast";
 import { useRemoveTeamMemberMutation } from "../api/userTeamApi";
 import type { Team, User } from "../api/userTeamApi";
+import { getErrorMessage } from "../utils/apiErrorHandler";
 
 interface Props {
   team: Team;
@@ -14,8 +15,8 @@ export default function TeamMemberList({ team, allUsers }: Props) {
     try {
       await removeMember({ teamId: team.id, userId }).unwrap();
       toast.success(`${name} removed from team`);
-    } catch {
-      toast.error("Failed to remove member");
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Failed to remove member"));
     }
   };
 

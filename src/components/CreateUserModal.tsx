@@ -4,6 +4,7 @@ import toast from "react-hot-toast";
 import { useAppDispatch } from "../store/hooks";
 import { userTeamApi } from "../api/userTeamApi";
 import type { Role } from "../api/userTeamApi";
+import { getErrorMessage } from "../utils/apiErrorHandler";
 
 const ROLES: Role[] = ["CUSTOMER", "AGENT", "MANAGER", "ADMIN"];
 
@@ -24,12 +25,27 @@ export default function CreateUserModal({ onClose }: Props) {
     validationSchema: Yup.object({
       name: Yup.string().required("Name is required"),
       email: Yup.string().email("Invalid email").required("Email is required"),
-      password: Yup.string().min(6, "Min 6 characters"),
+      // Password is optional — blank means auto-generate
+      password: Yup.string().test(
+        "min-if-provided",
+        "Min 6 characters if provided",
+        (val) => !val || val.length >= 6,
+      ),
       role: Yup.string().required(),
     }),
     onSubmit: async (values, { resetForm }) => {
       try {
         const token = localStorage.getItem("token");
+        const body: any = {
+          name: values.name,
+          email: values.email,
+          role: values.role,
+        };
+        // Only include password if provided
+        if (values.password && values.password.trim()) {
+          body.password = values.password;
+        }
+
         const res = await fetch(
           `${import.meta.env.VITE_API_BASE_URL || "http://localhost:8080"}/api/users`,
           {
@@ -38,19 +54,21 @@ export default function CreateUserModal({ onClose }: Props) {
               "Content-Type": "application/json",
               Authorization: `Bearer ${token}`,
             },
-            body: JSON.stringify(values),
+            body: JSON.stringify(body),
           },
         );
+
         if (!res.ok) {
           const err = await res.json();
           throw new Error(err.message || "Failed to create user");
         }
+
         toast.success(`User created! Welcome email sent to ${values.email}`);
         resetForm();
         dispatch(userTeamApi.util.invalidateTags(["User"]));
         onClose();
       } catch (err: any) {
-        toast.error(err.message || "Failed to create user");
+        toast.error(getErrorMessage(err, "Failed to create user"));
       }
     },
   });
@@ -67,7 +85,7 @@ export default function CreateUserModal({ onClose }: Props) {
           </h2>
           <button
             onClick={onClose}
-            className="text-[#5a5a7a] hover:text-white text-xl"
+            className="text-[#5a5a7a] hover:text-white transition-colors text-xl"
           >
             ✕
           </button>
@@ -77,52 +95,83 @@ export default function CreateUserModal({ onClose }: Props) {
           onSubmit={formik.handleSubmit}
           className="p-6 flex flex-col gap-4"
         >
-          {[
-            {
-              name: "name",
-              label: "Full Name",
-              type: "text",
-              placeholder: "John Smith",
-            },
-            {
-              name: "email",
-              label: "Email Address",
-              type: "email",
-              placeholder: "john@company.com",
-            },
-            {
-              name: "password",
-              label: "Password (optional)",
-              type: "password",
-              placeholder: "Leave blank to auto-generate",
-            },
-          ].map(({ name, label, type, placeholder }) => (
-            <div key={name} className="flex flex-col gap-2">
-              <label className="text-[#aaaacc] text-xs font-medium uppercase tracking-wide">
-                {label}
-              </label>
-              <input
-                name={name}
-                type={type}
-                placeholder={placeholder}
-                value={(formik.values as any)[name]}
-                onChange={formik.handleChange}
-                onBlur={formik.handleBlur}
-                className={`w-full bg-[#0a0a0f] border rounded-xl px-4 py-3 text-white text-sm placeholder-[#4a4a5a] focus:outline-none focus:ring-2 focus:ring-[#c8f04a]/20 focus:border-[#c8f04a] transition-all ${
-                  (formik.touched as any)[name] && (formik.errors as any)[name]
-                    ? "border-red-500"
-                    : "border-white/5"
-                }`}
-              />
-              {(formik.touched as any)[name] &&
-                (formik.errors as any)[name] && (
-                  <span className="text-red-400 text-xs">
-                    {(formik.errors as any)[name]}
-                  </span>
-                )}
-            </div>
-          ))}
+          {/* Name */}
+          <div className="flex flex-col gap-2">
+            <label className="text-[#aaaacc] text-xs font-medium uppercase tracking-wide">
+              Full Name
+            </label>
+            <input
+              name="name"
+              type="text"
+              placeholder="John Smith"
+              value={formik.values.name}
+              onChange={formik.handleChange}
+              onBlur={formik.handleBlur}
+              className={`w-full bg-[#0a0a0f] border rounded-xl px-4 py-3 text-white text-sm placeholder-[#4a4a5a] focus:outline-none focus:ring-2 focus:ring-[#c8f04a]/20 focus:border-[#c8f04a] transition-all ${
+                formik.touched.name && formik.errors.name
+                  ? "border-red-500"
+                  : "border-white/5"
+              }`}
+            />
+            {formik.touched.name && formik.errors.name && (
+              <span className="text-red-400 text-xs">{formik.errors.name}</span>
+            )}
+          </div>
 
+          {/* Email */}
+          <div className="flex flex-col gap-2">
+            <label className="text-[#aaaacc] text-xs font-medium uppercase tracking-wide">
+              Email Address
+            </label>
+            <input
+              name="email"
+              type="email"
+              placeholder="john@company.com"
+              value={formik.values.email}
+              onChange={formik.handleChange}
+              onBlur={formik.handleBlur}
+              className={`w-full bg-[#0a0a0f] border rounded-xl px-4 py-3 text-white text-sm placeholder-[#4a4a5a] focus:outline-none focus:ring-2 focus:ring-[#c8f04a]/20 focus:border-[#c8f04a] transition-all ${
+                formik.touched.email && formik.errors.email
+                  ? "border-red-500"
+                  : "border-white/5"
+              }`}
+            />
+            {formik.touched.email && formik.errors.email && (
+              <span className="text-red-400 text-xs">
+                {formik.errors.email}
+              </span>
+            )}
+          </div>
+
+          {/* Password — truly optional */}
+          <div className="flex flex-col gap-2">
+            <label className="text-[#aaaacc] text-xs font-medium uppercase tracking-wide">
+              Password{" "}
+              <span className="text-[#5a5a7a] normal-case font-normal">
+                (leave blank to auto-generate)
+              </span>
+            </label>
+            <input
+              name="password"
+              type="password"
+              placeholder="Auto-generated if empty"
+              value={formik.values.password}
+              onChange={formik.handleChange}
+              onBlur={formik.handleBlur}
+              className={`w-full bg-[#0a0a0f] border rounded-xl px-4 py-3 text-white text-sm placeholder-[#4a4a5a] focus:outline-none focus:ring-2 focus:ring-[#c8f04a]/20 focus:border-[#c8f04a] transition-all ${
+                formik.touched.password && formik.errors.password
+                  ? "border-red-500"
+                  : "border-white/5"
+              }`}
+            />
+            {formik.touched.password && formik.errors.password && (
+              <span className="text-red-400 text-xs">
+                {formik.errors.password}
+              </span>
+            )}
+          </div>
+
+          {/* Role */}
           <div className="flex flex-col gap-2">
             <label className="text-[#aaaacc] text-xs font-medium uppercase tracking-wide">
               Role
@@ -141,10 +190,12 @@ export default function CreateUserModal({ onClose }: Props) {
             </select>
           </div>
 
+          {/* Info notice */}
           <div className="bg-[#c8f04a]/5 border border-[#c8f04a]/10 rounded-xl px-4 py-3">
             <p className="text-[#c8f04a] text-xs">
               📧 A welcome email with login credentials will be sent
-              automatically.
+              automatically. Account is pre-verified — no OTP required for
+              admin-created users.
             </p>
           </div>
 
